@@ -172,7 +172,7 @@ details>summary::-webkit-details-marker{display:none}
       <summary data-i="history"></summary>
       <div class="tablewrap" style="margin-top:10px"><table id="histTable"></table></div>
     </details>
-    <div class="ver" id="ver">App version 0.10.4</div>
+    <div class="ver" id="ver">App version 0.11.0</div>
   </section>
 
   <!-- MEASURING SCREEN -->
@@ -222,6 +222,7 @@ details>summary::-webkit-details-marker{display:none}
       <div class="note" id="rDetail"></div>
     </div>
     <div class="warnbox" id="poorMsg" hidden data-i="poorMsg"></div>
+    <div class="warnbox" id="okMsg" hidden data-i="okMsg"></div>
     <div class="warnbox" id="kindMsg" hidden></div>
     <div class="card stack" id="trendCard" hidden>
       <div class="label" data-i="trendTitle"></div>
@@ -234,6 +235,8 @@ details>summary::-webkit-details-marker{display:none}
     <button id="btnAgain" type="button" data-i="again"></button>
     <button id="btnSendAnyway" type="button" hidden data-i="sendAnyway"></button>
     <button id="btnUseThis" type="button" hidden data-i="useThis"></button>
+    <button id="btnOpenAgain" type="button" hidden data-i="openAgain"></button>
+    <button id="btnSkip" type="button" hidden data-i="skipHrv"></button>
     <div class="card stack" id="chartCard">
       <div class="label" data-i="pulseTitle"></div>
       <canvas id="pulseChart" height="110"></canvas>
@@ -502,7 +505,7 @@ const PPG = (() => {
 
 <script>
 /* ================= App ================= */
-const VERSION = '0.10.4';
+const VERSION = '0.11.0';
 const $ = id => document.getElementById(id);
 function lsGet(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
@@ -554,13 +557,16 @@ const I18N = {
     trendHigh: 'Your 7-day average is higher than your usual. This is usually a good sign of recovery.',
     trendNote: 'Shaded band = your usual range. Dashed line = your 7-day average. Big dot = today.',
     practiceMsg: 'Practice reading. Only a reading taken between 4:00 and 11:00 in the morning counts as your daily HRV. This one is not sent to your wellness form and is not in your trend.',
-    repeatMsg: 'Repeat reading. Your first reading this morning is already your daily HRV. This one is not sent to your wellness form and is not in your trend.',
+    repeatMsg: 'Your HRV for today was already sent. This reading is not sent and is not in your trend.',
+    repeatSkipMsg: 'You already went to your wellness form today without HRV. This reading is not sent.',
+    okMsg: 'Acceptable signal. You can measure again for a more accurate result, or use this reading.',
+    useOk: 'Use this reading and continue', skipHrv: 'Go to wellness form without HRV', openAgain: 'Open my wellness form again',
     winNoteOut: 'It is outside 4:00 to 11:00 in the morning. You can measure now, but it will be a practice reading only.',
-    winNoteDone: 'Your daily HRV for today is already saved. Another reading now will be a repeat only.',
+    winNoteDone: 'Your HRV for today is already sent. Another reading now will not be sent.',
     tagPractice: 'practice', tagRepeat: 'repeat',
     pulseTitle: 'Pulse wave · last 10 seconds', hrTitle: 'Heart rate during the measurement',
     hrNote: 'Average {a} bpm (dashed line) · lowest {lo} · highest {hi} bpm. Rising and falling with your breathing is normal.',
-    poorMsg: 'The signal was not clean enough. Please measure again: lie still and touch the camera lightly.',
+    poorMsg: 'The signal was not clean enough, so this reading will not be sent. Please measure again: lie still and touch the camera lightly. If it still does not work, go to the wellness form without HRV.',
     send: 'Continue to wellness form', again: 'Measure again', sendAnyway: 'Send anyway',
     useThis: 'Use this reading as today\'s HRV and send (demo / coach only)',
     checkData: 'Data for checking (coach / physiologist)', tachoNote: 'Beat-to-beat intervals. Grey dots were rejected as noise.',
@@ -612,13 +618,16 @@ const I18N = {
     trendHigh: 'आपका 7 दिन का औसत आपके सामान्य से ज़्यादा है। आमतौर पर यह अच्छी रिकवरी का संकेत है।',
     trendNote: 'छायांकित पट्टी = आपकी सामान्य सीमा। डैश वाली लाइन = आपका 7 दिन का औसत। बड़ा बिंदु = आज।',
     practiceMsg: 'अभ्यास माप। केवल सुबह 4:00 से 11:00 बजे के बीच लिया गया माप ही आपका रोज़ का HRV गिना जाता है। यह माप वेलनेस फ़ॉर्म में नहीं भेजा जाएगा और आपके ट्रेंड में नहीं जुड़ेगा।',
-    repeatMsg: 'दोहराया गया माप। आज सुबह का आपका पहला माप ही आपका रोज़ का HRV है। यह माप वेलनेस फ़ॉर्म में नहीं भेजा जाएगा और आपके ट्रेंड में नहीं जुड़ेगा।',
+    repeatMsg: 'आज का आपका HRV पहले ही भेजा जा चुका है। यह माप नहीं भेजा जाएगा और आपके ट्रेंड में नहीं जुड़ेगा।',
+    repeatSkipMsg: 'आज आप HRV के बिना पहले ही वेलनेस फ़ॉर्म पर जा चुके हैं। यह माप नहीं भेजा जाएगा।',
+    okMsg: 'ठीक-ठाक सिग्नल। ज़्यादा सटीक परिणाम के लिए आप दोबारा माप सकते हैं, या इसी माप का उपयोग कर सकते हैं।',
+    useOk: 'इसी माप से आगे बढ़ें', skipHrv: 'HRV के बिना वेलनेस फ़ॉर्म पर जाएँ', openAgain: 'मेरा वेलनेस फ़ॉर्म फिर से खोलें',
     winNoteOut: 'अभी सुबह 4:00 से 11:00 बजे के बीच का समय नहीं है। आप अभी माप सकते हैं, लेकिन यह केवल अभ्यास माप होगा।',
-    winNoteDone: 'आज का आपका रोज़ का HRV पहले ही सेव हो चुका है। अभी का माप केवल दोहराया गया माप होगा।',
+    winNoteDone: 'आज का आपका HRV पहले ही भेजा जा चुका है। अभी का माप नहीं भेजा जाएगा।',
     tagPractice: 'अभ्यास', tagRepeat: 'दोहराया',
     pulseTitle: 'पल्स तरंग · आखिरी 10 सेकंड', hrTitle: 'माप के दौरान हृदय गति',
     hrNote: 'औसत {a} bpm (डैश वाली लाइन) · न्यूनतम {lo} · अधिकतम {hi} bpm। साँस के साथ ऊपर-नीचे होना सामान्य है।',
-    poorMsg: 'सिग्नल साफ़ नहीं था। कृपया दोबारा मापें: स्थिर लेटें और कैमरे को हल्के से छुएँ।',
+    poorMsg: 'सिग्नल साफ़ नहीं था, इसलिए यह माप नहीं भेजा जाएगा। कृपया दोबारा मापें: स्थिर लेटें और कैमरे को हल्के से छुएँ। फिर भी न हो, तो HRV के बिना वेलनेस फ़ॉर्म पर जाएँ।',
     send: 'वेलनेस फ़ॉर्म पर जाएँ', again: 'दोबारा मापें', sendAnyway: 'फिर भी भेजें',
     useThis: 'इस माप को आज का HRV बनाएँ और भेजें (केवल डेमो / कोच के लिए)',
     checkData: 'जाँच के लिए डेटा (कोच / फ़िज़ियोलॉजिस्ट)', tachoNote: 'धड़कन-से-धड़कन अंतराल। धूसर बिंदु शोर मानकर हटाए गए।',
@@ -1059,7 +1068,10 @@ function showError(msg) {
   $('qBadge').className = 'badge poor'; $('qBadge').textContent = t('notSaved');
   $('rHr').textContent = '--'; $('rRm').textContent = '--';
   $('rDetail').textContent = msg;
-  $('poorMsg').hidden = false; $('kindMsg').hidden = true; $('btnSend').hidden = true; $('btnSendAnyway').hidden = true;
+  const sr = FORM_URL ? sentToday() : null;
+  $('poorMsg').hidden = !!sr; $('okMsg').hidden = true; $('btnSend').hidden = true; $('btnSendAnyway').hidden = true; $('btnUseThis').hidden = true;
+  $('kindMsg').hidden = !sr; $('kindMsg').textContent = sr ? t(sr.skip ? 'repeatSkipMsg' : 'repeatMsg') : '';
+  $('btnOpenAgain').hidden = !sr; $('btnSkip').hidden = !FORM_URL || !!sr;   // never stuck after a failed measurement
   $('trendCard').hidden = true; $('chartCard').hidden = true;
   $('rDebug').textContent = '';
   drawTacho([]);
@@ -1104,11 +1116,17 @@ function renderResult(res) {
     ' ms · movements ' + res.moves + ' · period ' + res.periodS.toFixed(2) + ' s';
   const poor = res.grade === 'poor', kind = res.kind || 'official';
   const counted = kind === 'official' || kind === 'repeat';   // today has an official reading, so the trend can be shown
-  $('poorMsg').hidden = !poor;
-  $('kindMsg').hidden = !(kind === 'practice' || kind === 'repeat');
-  $('kindMsg').textContent = kind === 'practice' ? t('practiceMsg') : kind === 'repeat' ? t('repeatMsg') : '';
-  $('btnSend').hidden = !canSend(res) || poor;
-  $('btnSendAnyway').hidden = !canSend(res) || !poor;
+  const sr = FORM_URL ? sentToday(res.when) : null, send = canSend(res);
+  $('poorMsg').hidden = !poor || kind === 'practice' || !!sr;
+  $('okMsg').hidden = !(send && res.grade === 'ok');
+  const showKind = kind === 'practice' || kind === 'repeat' || (!!sr && kind !== 'official');
+  $('kindMsg').hidden = !showKind;
+  $('kindMsg').textContent = kind === 'practice' ? t('practiceMsg') : sr ? t(sr.skip ? 'repeatSkipMsg' : 'repeatMsg') : kind === 'repeat' ? t('repeatMsg') : '';
+  $('btnSend').hidden = !send || poor;
+  $('btnSend').textContent = t(res.grade === 'ok' ? 'useOk' : 'send');
+  $('btnSendAnyway').hidden = !send || !poor;           // debug only (canSend refuses poor readings for athletes)
+  $('btnOpenAgain').hidden = !sr;                       // already sent today: reopen the form with the same values
+  $('btnSkip').hidden = !FORM_URL || !!sr || (send && !poor);   // never stuck: poor, practice, or no link to send
   $('btnUseThis').hidden = !(DEBUG && FORM_URL && kind === 'repeat' && !poor);
   $('chartCard').hidden = false;
   showRawBtn();
@@ -1205,31 +1223,40 @@ function dayShift(key, n) { const d = new Date(key + 'T12:00:00'); d.setDate(d.g
 /* ---- Morning window: only a reading between 4:00 and 11:00 (phone clock) counts as the day's HRV ---- */
 const WIN_START_H = 4, WIN_END_H = 11;   // temporarily 11 (was 8) so athletes can be shown how to measure
 function inWindow(d) { const h = new Date(d).getHours(); return h >= WIN_START_H && h < WIN_END_H; }
-// The official reading of a day is the first good or acceptable reading inside the window.
-// A later reading replaces it only when the earlier ones were poor.
+// What was sent to the wellness form, per day: { 'yyyy-mm-dd': { when, rmssd, hr } or { skip: true } }.
+// Only one trip to the form per day counts; the athlete can always reopen the form with the same values.
+const SKEY = () => 'hrvSent:' + (NAME || 'me');
+function sentMap() { try { return JSON.parse(lsGet(SKEY(), '{}')) || {}; } catch (e) { return {}; } }
+function sentToday(d) { return sentMap()[dayKey(d || new Date())] || null; }
+function markSent(day, rec) { const m = sentMap(); m[day] = rec; lsSet(SKEY(), JSON.stringify(m)); }
+// The official reading of a day: the reading that was sent (or chosen in debug mode).
+// A day with nothing sent (e.g. no personal link) uses its first Good reading, else its first Acceptable one.
 function officialByDay(h) {
-  const byDay = {};
+  const byDay = {}, sent = sentMap();
   const ok = h.filter(x => x.q !== 'poor' && inWindow(x.when)).slice().sort((a, b) => new Date(a.when) - new Date(b.when));
-  ok.forEach(x => { const k = dayKey(x.when); if (!byDay[k]) byDay[k] = x; });
-  ok.forEach(x => { if (x.pin) byDay[dayKey(x.when)] = x; });   // chosen in debug mode for a demonstration (latest wins)
+  ok.forEach(x => { const k = dayKey(x.when), sr = sent[k]; if (sr && sr.when === x.when) byDay[k] = x; });
+  ok.forEach(x => { if (x.pin) byDay[dayKey(x.when)] = x; });
+  ok.forEach(x => { const k = dayKey(x.when); if (!byDay[k] && x.q === 'good' && !(sent[k] && sent[k].when)) byDay[k] = x; });
+  ok.forEach(x => { const k = dayKey(x.when); if (!byDay[k] && !(sent[k] && sent[k].when)) byDay[k] = x; });
   return byDay;
 }
 function readingKind(x, h) {   // 'official' | 'repeat' | 'practice' (outside the window) | 'poor' (inside the window)
   if (!inWindow(x.when)) return 'practice';
   if (x.q === 'poor') return 'poor';
+  if (FORM_URL) { const sr = sentMap()[dayKey(x.when)]; return !sr || sr.when === x.when ? 'official' : 'repeat'; }
   const o = officialByDay(h)[dayKey(x.when)];
   return !o || o.when === x.when ? 'official' : 'repeat';
 }
-// Only the official reading goes to the wellness form. A poor reading inside the window may still be
-// sent with "Send anyway", as before, but not once the day already has an official reading.
+// A Good or Acceptable reading inside the morning window can be sent, once per day. Poor readings are never sent
+// (only in debug mode, with "Send anyway").
 function canSend(r) {
-  if (!r || !FORM_URL) return false;
-  const kind = r.kind || 'official';
-  return kind === 'official' || (kind === 'poor' && !r.officialToday);
+  if (!r || !FORM_URL || !inWindow(r.when) || sentToday(r.when)) return false;
+  return r.grade !== 'poor' || DEBUG;
 }
+function formUrl(rmssd, hr) { return FORM_URL.replace('HRVRMSSD', rmssd).replace('HRVRHR', hr); }
 function refreshWinNote() {
   const now = new Date(), el = $('winNote');
-  const key = !inWindow(now) ? 'winNoteOut' : officialByDay(loadHistory())[dayKey(now)] ? 'winNoteDone' : '';
+  const key = !inWindow(now) ? 'winNoteOut' : (FORM_URL ? sentToday(now) : officialByDay(loadHistory())[dayKey(now)]) ? 'winNoteDone' : '';
   el.hidden = !key; el.textContent = key ? t(key) : '';
 }
 
@@ -1317,7 +1344,21 @@ function drawTrend() {
 /* ---- Results out ---- */
 function sendToForm() {
   if (!canSend(lastResult)) return;
-  location.href = FORM_URL.replace('HRVRMSSD', lastResult.rmssd.toFixed(1)).replace('HRVRHR', String(Math.round(lastResult.hr)));
+  const r = lastResult, rm = r.rmssd.toFixed(1), hr = String(Math.round(r.hr)), iso = r.when.toISOString();
+  markSent(dayKey(iso), { when: iso, rmssd: rm, hr: hr });
+  r.kind = 'official';
+  renderHistory();
+  location.href = formUrl(rm, hr);
+}
+function skipToForm() {   // no usable HRV: open the wellness form with the two HRV boxes empty
+  if (!FORM_URL) return;
+  if (!sentToday()) markSent(dayKey(new Date()), { skip: true });
+  location.href = formUrl('', '');
+}
+function openFormAgain() {   // the form was opened today already: open it again with what was sent then
+  const sr = sentToday(lastResult ? lastResult.when : new Date());
+  if (!FORM_URL || !sr) return;
+  location.href = sr.skip ? formUrl('', '') : formUrl(sr.rmssd, sr.hr);
 }
 function resultText(r) {
   return 'Morning HRV ' + r.when.toLocaleString() + (NAME ? ' · ' + NAME : '') + '\nHR ' + Math.round(r.hr) + ' bpm, RMSSD ' +
@@ -1399,14 +1440,18 @@ $('btnStop').addEventListener('click', () => { stop(); show('scrStart'); });
 $('btnAgain').addEventListener('click', () => show('scrStart'));
 $('btnSend').addEventListener('click', sendToForm);
 $('btnSendAnyway').addEventListener('click', sendToForm);
+$('btnSkip').addEventListener('click', skipToForm);
+$('btnOpenAgain').addEventListener('click', openFormAgain);
 $('btnUseThis').addEventListener('click', () => {   // debug only: make this repeat reading the day's official one, then send
   if (!lastResult) return;
   const iso = lastResult.when.toISOString(), h = loadHistory();
   h.forEach(x => { if (dayKey(x.when) === dayKey(iso)) delete x.pin; if (x.when === iso) x.pin = true; });
   lsSet(HKEY(), JSON.stringify(h));
+  const rm = lastResult.rmssd.toFixed(1), hr = String(Math.round(lastResult.hr));
+  markSent(dayKey(iso), { when: iso, rmssd: rm, hr: hr });
   lastResult.kind = 'official'; lastResult.officialToday = true;
   renderHistory();
-  sendToForm();
+  location.href = formUrl(rm, hr);
 });
 $('btnCsv').addEventListener('click', downloadCsv);
 $('btnRaw').addEventListener('click', downloadRaw);
