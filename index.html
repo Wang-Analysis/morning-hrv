@@ -172,7 +172,7 @@ details>summary::-webkit-details-marker{display:none}
       <summary data-i="history"></summary>
       <div class="tablewrap" style="margin-top:10px"><table id="histTable"></table></div>
     </details>
-    <div class="ver" id="ver">App version 0.10.2</div>
+    <div class="ver" id="ver">App version 0.10.3</div>
   </section>
 
   <!-- MEASURING SCREEN -->
@@ -501,7 +501,7 @@ const PPG = (() => {
 
 <script>
 /* ================= App ================= */
-const VERSION = '0.10.2';
+const VERSION = '0.10.3';
 const $ = id => document.getElementById(id);
 function lsGet(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
@@ -552,9 +552,9 @@ const I18N = {
     trendLow: 'Your 7-day average is lower than your usual. Your body may need more recovery. Tell your coach how you feel.',
     trendHigh: 'Your 7-day average is higher than your usual. This is usually a good sign of recovery.',
     trendNote: 'Shaded band = your usual range. Dashed line = your 7-day average. Big dot = today.',
-    practiceMsg: 'Practice reading. Only a reading taken between 4:00 and 8:00 in the morning counts as your daily HRV. This one is not sent to your wellness form and is not in your trend.',
+    practiceMsg: 'Practice reading. Only a reading taken between 4:00 and 11:00 in the morning counts as your daily HRV. This one is not sent to your wellness form and is not in your trend.',
     repeatMsg: 'Repeat reading. Your first reading this morning is already your daily HRV. This one is not sent to your wellness form and is not in your trend.',
-    winNoteOut: 'It is outside 4:00 to 8:00 in the morning. You can measure now, but it will be a practice reading only.',
+    winNoteOut: 'It is outside 4:00 to 11:00 in the morning. You can measure now, but it will be a practice reading only.',
     winNoteDone: 'Your daily HRV for today is already saved. Another reading now will be a repeat only.',
     tagPractice: 'practice', tagRepeat: 'repeat',
     pulseTitle: 'Pulse wave · last 10 seconds', hrTitle: 'Heart rate during the measurement',
@@ -609,9 +609,9 @@ const I18N = {
     trendLow: 'आपका 7 दिन का औसत आपके सामान्य से कम है। शरीर को और आराम की ज़रूरत हो सकती है। अपने कोच को बताएँ कि आप कैसा महसूस कर रहे हैं।',
     trendHigh: 'आपका 7 दिन का औसत आपके सामान्य से ज़्यादा है। आमतौर पर यह अच्छी रिकवरी का संकेत है।',
     trendNote: 'छायांकित पट्टी = आपकी सामान्य सीमा। डैश वाली लाइन = आपका 7 दिन का औसत। बड़ा बिंदु = आज।',
-    practiceMsg: 'अभ्यास माप। केवल सुबह 4:00 से 8:00 बजे के बीच लिया गया माप ही आपका रोज़ का HRV गिना जाता है। यह माप वेलनेस फ़ॉर्म में नहीं भेजा जाएगा और आपके ट्रेंड में नहीं जुड़ेगा।',
+    practiceMsg: 'अभ्यास माप। केवल सुबह 4:00 से 11:00 बजे के बीच लिया गया माप ही आपका रोज़ का HRV गिना जाता है। यह माप वेलनेस फ़ॉर्म में नहीं भेजा जाएगा और आपके ट्रेंड में नहीं जुड़ेगा।',
     repeatMsg: 'दोहराया गया माप। आज सुबह का आपका पहला माप ही आपका रोज़ का HRV है। यह माप वेलनेस फ़ॉर्म में नहीं भेजा जाएगा और आपके ट्रेंड में नहीं जुड़ेगा।',
-    winNoteOut: 'अभी सुबह 4:00 से 8:00 बजे के बीच का समय नहीं है। आप अभी माप सकते हैं, लेकिन यह केवल अभ्यास माप होगा।',
+    winNoteOut: 'अभी सुबह 4:00 से 11:00 बजे के बीच का समय नहीं है। आप अभी माप सकते हैं, लेकिन यह केवल अभ्यास माप होगा।',
     winNoteDone: 'आज का आपका रोज़ का HRV पहले ही सेव हो चुका है। अभी का माप केवल दोहराया गया माप होगा।',
     tagPractice: 'अभ्यास', tagRepeat: 'दोहराया',
     pulseTitle: 'पल्स तरंग · आखिरी 10 सेकंड', hrTitle: 'माप के दौरान हृदय गति',
@@ -1198,8 +1198,8 @@ function saveHistory(r) {
 function dayKey(d) { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); }
 function dayShift(key, n) { const d = new Date(key + 'T12:00:00'); d.setDate(d.getDate() + n); return dayKey(d); }
 
-/* ---- Morning window: only a reading between 4:00 and 8:00 (phone clock) counts as the day's HRV ---- */
-const WIN_START_H = 4, WIN_END_H = 8;
+/* ---- Morning window: only a reading between 4:00 and 11:00 (phone clock) counts as the day's HRV ---- */
+const WIN_START_H = 4, WIN_END_H = 11;   // temporarily 11 (was 8) so athletes can be shown how to measure
 function inWindow(d) { const h = new Date(d).getHours(); return h >= WIN_START_H && h < WIN_END_H; }
 // The official reading of a day is the first good or acceptable reading inside the window.
 // A later reading replaces it only when the earlier ones were poor.
