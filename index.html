@@ -172,7 +172,7 @@ details>summary::-webkit-details-marker{display:none}
       <summary data-i="history"></summary>
       <div class="tablewrap" style="margin-top:10px"><table id="histTable"></table></div>
     </details>
-    <div class="ver" id="ver">App version 0.11.0</div>
+    <div class="ver" id="ver">App version 0.12.0</div>
   </section>
 
   <!-- MEASURING SCREEN -->
@@ -437,7 +437,7 @@ const PPG = (() => {
       for (let j = Math.max(0, i - 5); j <= Math.min(list.length - 1, i + 5); j++)
         if (j !== i && list[j].ibi >= 300 && list[j].ibi <= 2000) nb.push(list[j].ibi);
       const med = median(nb);
-      if (isFinite(med) && Math.abs(list[i].ibi - med) > 0.2 * med) list[i].valid = false;
+      if (isFinite(med) && Math.abs(list[i].ibi - med) > 0.25 * med) list[i].valid = false;   // 25%: young athletes with high HRV swing a lot from beat to beat
     }
     return list;
   }
@@ -476,13 +476,24 @@ const PPG = (() => {
     const m = metrics(list);
     const fps = (t.length - 1) / (dur + lead);
     const validFrac = list.length ? list.filter(z => z.valid).length / list.length : 0;
-    if (!m) return { error: 'Not enough clean beats', fps: fps, quality: validFrac, intervals: list, duration: dur };
+    const hro = hrOnly(bt, T);
+    if (!m) return Object.assign({ error: 'Not enough clean beats', fps: fps, quality: validFrac, intervals: list, duration: dur }, hro);
     const shape = median(bt.filter(b => b.corr !== undefined).map(b => b.corr));
     const wave = []; for (let i = 0; i < y.length; i += 4) wave.push(y[i]);   // 50 Hz copy for the result chart
-    return Object.assign(m, { fps: fps, duration: dur, quality: validFrac, total: list.length, intervals: list, periodS: T / FS, shape: shape,
+    return Object.assign(m, hro, { fps: fps, duration: dur, quality: validFrac, total: list.length, intervals: list, periodS: T / FS, shape: shape,
       wave: wave, waveFs: FS / 4, beatT: bt.map(b => b.t), leadS: lead });
   }
 
+  // Resting HR when HRV is not clean enough. HR needs much less than HRV: only the beat period must be clear and the
+  // detected beats must agree with it (simulated weak 30 fps signals: within about 1 bpm, 3 bpm at worst).
+  function hrOnly(bt, T) {
+    const ib = []; for (let i = 0; i + 1 < bt.length; i++) ib.push((bt[i + 1].t - bt[i].t) * 1000);
+    const pMs = T / FS * 1000, medIb = median(ib);
+    const near = ib.filter(x => Math.abs(x - pMs) < 0.25 * pMs).length;
+    if (ib.length < 8 || Math.abs(medIb - pMs) > 0.08 * pMs || near < 0.6 * ib.length) return {};
+    const keep = ib.filter(x => Math.abs(x - medIb) < 0.25 * medIb);
+    return { hrOnly: 60000 / (keep.reduce((s, x) => s + x, 0) / keep.length) };
+  }
   function grade(r) {
     if (!r || r.error) return 'poor';
     const expected = r.duration / (r.meanIbi / 1000);
@@ -505,7 +516,7 @@ const PPG = (() => {
 
 <script>
 /* ================= App ================= */
-const VERSION = '0.11.0';
+const VERSION = '0.12.0';
 const $ = id => document.getElementById(id);
 function lsGet(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
@@ -545,7 +556,7 @@ const I18N = {
     stNoFinger: 'No finger on the camera', stFinger: 'Finger found. Keep still', stMoving: 'Moving. Keep still', stPulse: 'Good pulse signal',
     switchCam: 'Switch camera', camLabel: 'Camera {i} of {n}', withFlash: ' (with flash)', noFlash: ' (no flash)', backCam: 'Back camera',
     torchWarn: 'The flash is not on for this camera. If your pulse is not found, tap "Switch camera".',
-    cancel: 'Cancel', fingerMoved: 'Your finger moved off the camera.', tryAgain: 'Please try again.',
+    cancel: 'Cancel', fingerMoved: 'Your finger moved off the camera.', tryAgain: 'Please try again. Warm your hands first (rub them together) and touch the camera lightly, without pressing.',
     result: 'Result', restingHr: 'Resting HR', good: 'Good signal', ok: 'Acceptable', poor: 'Poor signal', notSaved: 'Not saved',
     detail: 'ln RMSSD {ln} · {v} of {t} beats used ({q}%) · {s} s',
     trendTitle: 'Your last 7 days (RMSSD)',
@@ -566,8 +577,10 @@ const I18N = {
     tagPractice: 'practice', tagRepeat: 'repeat',
     pulseTitle: 'Pulse wave · last 10 seconds', hrTitle: 'Heart rate during the measurement',
     hrNote: 'Average {a} bpm (dashed line) · lowest {lo} · highest {hi} bpm. Rising and falling with your breathing is normal.',
-    poorMsg: 'The signal was not clean enough, so this reading will not be sent. Please measure again: lie still and touch the camera lightly. If it still does not work, go to the wellness form without HRV.',
+    poorMsg: 'The signal was not clean enough, so this reading will not be sent. Please measure again: lie still, warm your hands first and touch the camera lightly. If it still does not work, go to the wellness form without HRV.',
     send: 'Continue to wellness form', again: 'Measure again', sendAnyway: 'Send anyway',
+    hrOnlyBadge: 'Heart rate only', sendHr: 'Send heart rate and continue',
+    hrOnlyMsg: 'Your resting heart rate was measured. HRV needs a cleaner signal, so HRV was not measured this time. You can send your heart rate now, or warm your hands and measure again for HRV.',
     useThis: 'Use this reading as today\'s HRV and send (demo / coach only)',
     checkData: 'Data for checking (coach / physiologist)', tachoNote: 'Beat-to-beat intervals. Grey dots were rejected as noise.',
     copy: 'Copy result', copied: 'Copied', csv: 'Download beat intervals (CSV)', rawCsv: 'Download raw camera signal (CSV)',
@@ -606,7 +619,7 @@ const I18N = {
     stNoFinger: 'कैमरे पर उंगली नहीं है', stFinger: 'उंगली मिल गई। स्थिर रहें', stMoving: 'आप हिल रहे हैं। स्थिर रहें', stPulse: 'अच्छा पल्स सिग्नल',
     switchCam: 'कैमरा बदलें', camLabel: 'कैमरा {i} / {n}', withFlash: ' (फ़्लैश सहित)', noFlash: ' (बिना फ़्लैश)', backCam: 'पीछे का कैमरा',
     torchWarn: 'इस कैमरे के लिए फ़्लैश चालू नहीं है। अगर पल्स नहीं मिल रही, तो "कैमरा बदलें" दबाएँ।',
-    cancel: 'रद्द करें', fingerMoved: 'आपकी उंगली कैमरे से हट गई।', tryAgain: 'कृपया दोबारा करें।',
+    cancel: 'रद्द करें', fingerMoved: 'आपकी उंगली कैमरे से हट गई।', tryAgain: 'कृपया दोबारा करें। पहले हाथ गर्म करें (हथेलियाँ रगड़ें) और कैमरे को हल्के से छुएँ, दबाएँ नहीं।',
     result: 'परिणाम', restingHr: 'आराम की हृदय गति', good: 'अच्छा सिग्नल', ok: 'ठीक-ठाक', poor: 'कमज़ोर सिग्नल', notSaved: 'सेव नहीं हुआ',
     detail: 'ln RMSSD {ln} · {t} में से {v} धड़कनें इस्तेमाल हुईं ({q}%) · {s} सेकंड',
     trendTitle: 'आपके पिछले 7 दिन (RMSSD)',
@@ -627,8 +640,10 @@ const I18N = {
     tagPractice: 'अभ्यास', tagRepeat: 'दोहराया',
     pulseTitle: 'पल्स तरंग · आखिरी 10 सेकंड', hrTitle: 'माप के दौरान हृदय गति',
     hrNote: 'औसत {a} bpm (डैश वाली लाइन) · न्यूनतम {lo} · अधिकतम {hi} bpm। साँस के साथ ऊपर-नीचे होना सामान्य है।',
-    poorMsg: 'सिग्नल साफ़ नहीं था, इसलिए यह माप नहीं भेजा जाएगा। कृपया दोबारा मापें: स्थिर लेटें और कैमरे को हल्के से छुएँ। फिर भी न हो, तो HRV के बिना वेलनेस फ़ॉर्म पर जाएँ।',
+    poorMsg: 'सिग्नल साफ़ नहीं था, इसलिए यह माप नहीं भेजा जाएगा। कृपया दोबारा मापें: स्थिर लेटें, पहले हाथ गर्म करें और कैमरे को हल्के से छुएँ। फिर भी न हो, तो HRV के बिना वेलनेस फ़ॉर्म पर जाएँ।',
     send: 'वेलनेस फ़ॉर्म पर जाएँ', again: 'दोबारा मापें', sendAnyway: 'फिर भी भेजें',
+    hrOnlyBadge: 'केवल हृदय गति', sendHr: 'हृदय गति भेजें और आगे बढ़ें',
+    hrOnlyMsg: 'आपकी आराम की हृदय गति माप ली गई। HRV के लिए ज़्यादा साफ़ सिग्नल चाहिए, इसलिए इस बार HRV नहीं मापा गया। आप अभी अपनी हृदय गति भेज सकते हैं, या हाथ गर्म करके HRV के लिए दोबारा माप सकते हैं।',
     useThis: 'इस माप को आज का HRV बनाएँ और भेजें (केवल डेमो / कोच के लिए)',
     checkData: 'जाँच के लिए डेटा (कोच / फ़िज़ियोलॉजिस्ट)', tachoNote: 'धड़कन-से-धड़कन अंतराल। धूसर बिंदु शोर मानकर हटाए गए।',
     copy: 'परिणाम कॉपी करें', copied: 'कॉपी हो गया', csv: 'धड़कन अंतराल डाउनलोड करें (CSV)', rawCsv: 'कैमरे का कच्चा सिग्नल डाउनलोड करें (CSV)',
@@ -1091,8 +1106,11 @@ function finish() {
   stop();
   const score = r => (!r || r.error) ? -1 : r.quality * 1000 + r.valid;
   const res = score(resG) > score(resR) ? Object.assign(resG, { channel: 'green' }) : Object.assign(resR, { channel: 'red' });
+  const hro = res.hrOnly || resR.hrOnly || resG.hrOnly;
+  if (res.error && hro) { raw.result = 'HR only ' + hro.toFixed(1) + ' (' + res.error + ')'; lastRaw = raw; return showHrOnly(hro); }
   if (res.error) { showError(t(res.error) + ' ' + t('tryAgain')); raw.result = 'error: ' + res.error; lastRaw = raw; showRawBtn(); return; }
   res.grade = PPG.grade(res);
+  if (res.grade === 'poor' && hro && !DEBUG) { raw.result = 'HR only ' + hro.toFixed(1) + ' (poor HRV signal)'; lastRaw = raw; return showHrOnly(hro); }
   res.when = new Date();
   raw.result = 'channel ' + res.channel + ', grade ' + res.grade + ', HR ' + res.hr.toFixed(1) + ' bpm, RMSSD ' + res.rmssd.toFixed(1) + ' ms, ' + res.valid + ' of ' + res.total + ' beats';
   lastRaw = raw;
@@ -1104,6 +1122,29 @@ function finish() {
   res.kind = readingKind({ when: res.when.toISOString(), q: res.grade }, hist);
   res.officialToday = !!officialByDay(hist)[dayKey(res.when)];
   renderResult(res);
+}
+
+// The pulse was clear enough for resting HR but not for HRV: show and send the heart rate, leave HRV empty.
+function showHrOnly(hr) {
+  cue.done();
+  const res = { hr: hr, when: new Date(), grade: 'hronly' };
+  res.kind = inWindow(res.when) ? 'official' : 'practice';
+  lastResult = res;
+  show('scrResult');
+  $('qBadge').className = 'badge ok'; $('qBadge').textContent = t('hrOnlyBadge');
+  $('rHr').textContent = Math.round(hr); $('rRm').textContent = '--';
+  $('rDetail').textContent = ''; $('rDebug').textContent = 'v' + VERSION + ' · HR only ' + hr.toFixed(1);
+  const sr = FORM_URL ? sentToday(res.when) : null, send = canSend(res);
+  $('poorMsg').hidden = true; $('okMsg').hidden = true;
+  $('kindMsg').hidden = false;
+  $('kindMsg').textContent = res.kind === 'practice' ? t('practiceMsg') : sr ? t(sr.skip ? 'repeatSkipMsg' : 'repeatMsg') : t('hrOnlyMsg');
+  $('btnSend').hidden = !send; $('btnSend').textContent = t('sendHr');
+  $('btnSendAnyway').hidden = true; $('btnUseThis').hidden = true;
+  $('btnOpenAgain').hidden = !sr;
+  $('btnSkip').hidden = !FORM_URL || !!sr || send;
+  $('chartCard').hidden = true; $('trendCard').hidden = true;
+  showRawBtn();
+  drawTacho([]);
 }
 
 function renderResult(res) {
@@ -1344,7 +1385,7 @@ function drawTrend() {
 /* ---- Results out ---- */
 function sendToForm() {
   if (!canSend(lastResult)) return;
-  const r = lastResult, rm = r.rmssd.toFixed(1), hr = String(Math.round(r.hr)), iso = r.when.toISOString();
+  const r = lastResult, rm = r.grade === 'hronly' ? '' : r.rmssd.toFixed(1), hr = String(Math.round(r.hr)), iso = r.when.toISOString();
   markSent(dayKey(iso), { when: iso, rmssd: rm, hr: hr });
   r.kind = 'official';
   renderHistory();
